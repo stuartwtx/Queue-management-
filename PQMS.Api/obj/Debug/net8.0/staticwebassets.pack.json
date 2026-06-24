@@ -1,0 +1,25 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Users\\dell\\Downloads\\Queue management\\PQMS.Api\\wwwroot\\tv-display.html",
+      "PackagePath": "staticwebassets\\tv-display.html"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.PQMS.Api.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.build.PQMS.Api.props",
+      "PackagePath": "build\\PQMS.Api.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildMultiTargeting.PQMS.Api.props",
+      "PackagePath": "buildMultiTargeting\\PQMS.Api.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildTransitive.PQMS.Api.props",
+      "PackagePath": "buildTransitive\\PQMS.Api.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

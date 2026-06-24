@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JCRC — Waiting Room Display</title>
+  <style>
+    :root {
+      --bg: #0b1f33;
+      --panel: #122a44;
+      --accent: #00c2a8;
+      --accent-glow: rgba(0, 194, 168, 0.45);
+      --text: #f4f7fb;
+      --muted: #9db3c9;
+      --flash: #ffd166;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top, #163456 0%, var(--bg) 55%);
+      color: var(--text);
+    }
+
+    .screen {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100vh;
+      padding: 2rem 3rem;
+      gap: 1.5rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 1rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .status {
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    .status.connected { color: var(--accent); }
+    .status.error { color: #ff6b6b; }
+
+    main {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 2rem;
+      align-items: stretch;
+    }
+
+    .now-serving {
+      background: var(--panel);
+      border-radius: 1.25rem;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      border: 2px solid rgba(255, 255, 255, 0.06);
+      transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .now-serving.flash {
+      background: #2a3f1a;
+      box-shadow: 0 0 60px var(--accent-glow);
+      transform: scale(1.01);
+      border-color: var(--flash);
+    }
+
+    .label {
+      font-size: clamp(1.2rem, 2vw, 1.8rem);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      margin-bottom: 1rem;
+    }
+
+    .queue-number {
+      font-size: clamp(4rem, 12vw, 9rem);
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+    }
+
+    .counter-info {
+      margin-top: 1.5rem;
+      font-size: clamp(1.5rem, 3vw, 2.5rem);
+    }
+
+    .department {
+      margin-top: 0.75rem;
+      font-size: clamp(1rem, 2vw, 1.5rem);
+      color: var(--muted);
+    }
+
+    .recent-panel {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .recent-panel h2 {
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .recent-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .recent-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 0.75rem;
+      font-size: 1.15rem;
+    }
+
+    .recent-list .num {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <header>
+      <h1>Joint Clinical Research Centre</h1>
+      <span id="connectionStatus" class="status">Connecting…</span>
+    </header>
+
+    <main>
+      <section id="nowServing" class="now-serving" aria-live="assertive">
+        <p class="label">Now Serving</p>
+        <p id="currentNumber" class="queue-number">— — —</p>
+        <p id="counterInfo" class="counter-info">Please wait for your number</p>
+        <p id="departmentInfo" class="department"></p>
+      </section>
+
+      <aside class="recent-panel">
+        <h2>Recently Called</h2>
+        <ul id="recentList" class="recent-list"></ul>
+      </aside>
+    </main>
+
+    <footer>Patient Queue Management System · Event-driven updates only</footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const HUB_URL = `${window.location.origin}/hubs/queue`;
+      const PATIENT_CALLED = "PatientCalled";
+      const MAX_RECENT = 8;
+      const FLASH_MS = 3500;
+
+      const connectionStatus = document.getElementById("connectionStatus");
+      const nowServing = document.getElementById("nowServing");
+      const currentNumber = document.getElementById("currentNumber");
+      const counterInfo = document.getElementById("counterInfo");
+      const departmentInfo = document.getElementById("departmentInfo");
+      const recentList = document.getElementById("recentList");
+
+      let audioContext = null;
+      const recentCalls = [];
+
+      function setStatus(text, className) {
+        connectionStatus.textContent = text;
+        connectionStatus.className = "status " + (className || "");
+      }
+
+      function playChime() {
+        try {
+          if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          }
+
+          const ctx = audioContext;
+          const now = ctx.currentTime;
+
+          [0, 0.18].forEach(function (offset, index) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = "sine";
+            osc.frequency.value = index === 0 ? 880 : 1174.66;
+
+            gain.gain.setValueAtTime(0.0001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.25, now + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.35);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.4);
+          });
+        } catch (err) {
+          console.warn("Audio chime unavailable:", err);
+        }
+      }
+
+      function flashPanel() {
+        nowServing.classList.add("flash");
+        window.setTimeout(function () {
+          nowServing.classList.remove("flash");
+        }, FLASH_MS);
+      }
+
+      function formatDepartment(code) {
+        const labels = {
+          LAB: "Laboratory",
+          PHARM: "Pharmacy",
+          OPD: "Outpatient",
+          GEN: "General Consultation"
+        };
+        return labels[code] || code;
+      }
+
+      function renderRecent() {
+        recentList.innerHTML = recentCalls
+          .map(function (item) {
+            return (
+              "<li>" +
+              '<span class="num">' + item.queueNumber + "</span>" +
+              "<span>Counter " + item.counterNumber + " · " + formatDepartment(item.departmentCode) + "</span>" +
+              "</li>"
+            );
+          })
+          .join("");
+      }
+
+      function onPatientCalled(payload) {
+        if (!payload || !payload.queueNumber) {
+          return;
+        }
+
+        currentNumber.textContent = payload.queueNumber;
+        counterInfo.textContent = "Please proceed to Counter " + payload.counterNumber;
+        departmentInfo.textContent = formatDepartment(payload.departmentCode);
+
+        recentCalls.unshift({
+          queueNumber: payload.queueNumber,
+          departmentCode: payload.departmentCode,
+          counterNumber: payload.counterNumber
+        });
+
+        if (recentCalls.length > MAX_RECENT) {
+          recentCalls.length = MAX_RECENT;
+        }
+
+        renderRecent();
+        flashPanel();
+        playChime();
+      }
+
+      const connection = new signalR.HubConnectionBuilder()
+        .withUrl(HUB_URL)
+        .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+        .configureLogging(signalR.LogLevel.Information)
+        .build();
+
+      connection.on(PATIENT_CALLED, onPatientCalled);
+
+      connection.onreconnecting(function () {
+        setStatus("Reconnecting…", "");
+      });
+
+      connection.onreconnected(function () {
+        setStatus("Connected", "connected");
+      });
+
+      connection.onclose(function () {
+        setStatus("Disconnected — retrying…", "error");
+        window.setTimeout(startConnection, 5000);
+      });
+
+      function startConnection() {
+        connection
+          .start()
+          .then(function () {
+            setStatus("Connected", "connected");
+          })
+          .catch(function (err) {
+            console.error("SignalR connection failed:", err);
+            setStatus("Connection failed — retrying…", "error");
+            window.setTimeout(startConnection, 5000);
+          });
+      }
+
+      startConnection();
+    })();
+  </script>
+</body>
+</html>
