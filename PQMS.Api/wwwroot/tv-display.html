@@ -87,6 +87,50 @@
       border-color: var(--flash);
     }
 
+    .now-serving.flash-emergency {
+      background: #4a1c24;
+      box-shadow: 0 0 70px rgba(255, 71, 87, 0.6);
+      transform: scale(1.02);
+      border-color: #ff4757;
+    }
+
+    .now-serving.emergency-active {
+      border-color: #ff4757;
+      background: linear-gradient(135deg, var(--panel) 0%, #290a10 100%);
+    }
+
+    .emergency-badge {
+      display: inline-block;
+      font-size: 2.25rem;
+      font-weight: 800;
+      background: #ff4757;
+      color: #fff;
+      padding: 0.25rem 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+      letter-spacing: 0.05em;
+      animation: blink-badge 1s infinite alternate;
+      box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+    }
+
+    .emergency-badge-small {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      background: rgba(255, 71, 87, 0.15);
+      border: 1px solid #ff4757;
+      color: #ff4757;
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      margin-left: 0.5rem;
+      vertical-align: middle;
+    }
+
+    @keyframes blink-badge {
+      from { opacity: 0.6; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1.03); }
+    }
+
     .label {
       font-size: clamp(1.2rem, 2vw, 1.8rem);
       color: var(--muted);
@@ -213,7 +257,7 @@
         connectionStatus.className = "status " + (className || "");
       }
 
-      function playChime() {
+      function playChime(isPriority) {
         try {
           if (!audioContext) {
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -222,32 +266,54 @@
           const ctx = audioContext;
           const now = ctx.currentTime;
 
-          [0, 0.18].forEach(function (offset, index) {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+          if (isPriority) {
+            // Urgently pitch up, rapid triple alert
+            [0, 0.12, 0.24].forEach(function (offset, index) {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = "triangle";
+              osc.frequency.value = 1100 + (index * 150);
 
-            osc.type = "sine";
-            osc.frequency.value = index === 0 ? 880 : 1174.66;
+              gain.gain.setValueAtTime(0.0001, now + offset);
+              gain.gain.exponentialRampToValueAtTime(0.3, now + offset + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18);
 
-            gain.gain.setValueAtTime(0.0001, now + offset);
-            gain.gain.exponentialRampToValueAtTime(0.25, now + offset + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.35);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
 
-            osc.connect(gain);
-            gain.connect(ctx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + 0.22);
+            });
+          } else {
+            // Standard chime
+            [0, 0.18].forEach(function (offset, index) {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
 
-            osc.start(now + offset);
-            osc.stop(now + offset + 0.4);
-          });
+              osc.type = "sine";
+              osc.frequency.value = index === 0 ? 880 : 1174.66;
+
+              gain.gain.setValueAtTime(0.0001, now + offset);
+              gain.gain.exponentialRampToValueAtTime(0.25, now + offset + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.35);
+
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+
+              osc.start(now + offset);
+              osc.stop(now + offset + 0.4);
+            });
+          }
         } catch (err) {
           console.warn("Audio chime unavailable:", err);
         }
       }
 
-      function flashPanel() {
-        nowServing.classList.add("flash");
+      function flashPanel(isPriority) {
+        const flashClass = isPriority ? "flash-emergency" : "flash";
+        nowServing.classList.add(flashClass);
         window.setTimeout(function () {
-          nowServing.classList.remove("flash");
+          nowServing.classList.remove(flashClass);
         }, FLASH_MS);
       }
 
@@ -264,9 +330,10 @@
       function renderRecent() {
         recentList.innerHTML = recentCalls
           .map(function (item) {
+            const emergencyBadge = item.isPriority ? '<span class="emergency-badge-small">EMERGENCY</span>' : '';
             return (
               "<li>" +
-              '<span class="num">' + item.queueNumber + "</span>" +
+              '<span class="num">' + item.queueNumber + emergencyBadge + "</span>" +
               "<span>Counter " + item.counterNumber + " · " + formatDepartment(item.departmentCode) + "</span>" +
               "</li>"
             );
@@ -279,14 +346,34 @@
           return;
         }
 
-        currentNumber.textContent = payload.queueNumber;
+        if (payload.isPriority) {
+          currentNumber.textContent = payload.queueNumber;
+          nowServing.classList.add("emergency-active");
+          
+          // Add banner/badge inside Now Serving panel if not already present
+          let badge = document.getElementById("emergencyBadgeLabel");
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.id = "emergencyBadgeLabel";
+            badge.className = "emergency-badge";
+            badge.textContent = "EMERGENCY";
+            nowServing.appendChild(badge);
+          }
+        } else {
+          currentNumber.textContent = payload.queueNumber;
+          nowServing.classList.remove("emergency-active");
+          const badge = document.getElementById("emergencyBadgeLabel");
+          if (badge) badge.remove();
+        }
+
         counterInfo.textContent = "Please proceed to Counter " + payload.counterNumber;
         departmentInfo.textContent = formatDepartment(payload.departmentCode);
 
         recentCalls.unshift({
           queueNumber: payload.queueNumber,
           departmentCode: payload.departmentCode,
-          counterNumber: payload.counterNumber
+          counterNumber: payload.counterNumber,
+          isPriority: payload.isPriority
         });
 
         if (recentCalls.length > MAX_RECENT) {
@@ -294,8 +381,8 @@
         }
 
         renderRecent();
-        flashPanel();
-        playChime();
+        flashPanel(payload.isPriority);
+        playChime(payload.isPriority);
       }
 
       const connection = new signalR.HubConnectionBuilder()

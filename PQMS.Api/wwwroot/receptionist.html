@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JCRC — Reception Ticket Console</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: rgba(17, 34, 64, 0.65);
+      --panel-border: rgba(255, 255, 255, 0.08);
+      --accent-teal: #00c2a8;
+      --accent-teal-glow: rgba(0, 194, 168, 0.3);
+      --accent-red: #ff4757;
+      --accent-red-glow: rgba(255, 71, 87, 0.4);
+      --text: #f4f7fb;
+      --text-muted: #8fa0b5;
+      --card-hover: rgba(26, 47, 85, 0.8);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 100%;
+      min-height: 100vh;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(circle at top right, #102543 0%, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      padding: 1.5rem 2rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 1.5rem;
+      flex-grow: 1;
+    }
+
+    /* Header styling */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 1rem;
+      padding: 1.25rem 2rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .brand-section h1 {
+      font-family: "Outfit", sans-serif;
+      font-weight: 800;
+      font-size: 1.75rem;
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #fff 40%, var(--text-muted));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-section p {
+      font-size: 0.85rem;
+      color: var(--accent-teal);
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 0.2rem;
+    }
+
+    .header-info {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .clock {
+      font-family: "Outfit", sans-serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .api-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffa502;
+      box-shadow: 0 0 8px #ffa502;
+    }
+
+    .status-dot.online {
+      background: var(--accent-teal);
+      box-shadow: 0 0 10px var(--accent-teal);
+    }
+
+    .status-dot.offline {
+      background: var(--accent-red);
+      box-shadow: 0 0 10px var(--accent-red);
+    }
+
+    /* Main Console Grid */
+    main {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* Left Column: Action Board */
+    .action-board {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Emergency Mode Panel */
+    .priority-toggle-panel {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s ease;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .priority-toggle-panel.active {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 25px var(--accent-red-glow);
+      background: rgba(255, 71, 87, 0.05);
+    }
+
+    .priority-text {
+      max-width: 65%;
+      z-index: 2;
+    }
+
+    .priority-text h2 {
+      font-family: "Outfit", sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .priority-text p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+      line-height: 1.4;
+    }
+
+    .priority-toggle-panel.active .priority-text h2 {
+      color: var(--accent-red);
+      animation: pulseText 1.5s infinite alternate;
+    }
+
+    .toggle-container {
+      z-index: 2;
+    }
+
+    /* Toggle switch styling */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 72px;
+      height: 38px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(255, 255, 255, 0.1);
+      transition: .4s;
+      border-radius: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 30px;
+      width: 30px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--text-muted);
+      transition: .4s;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-red);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(34px);
+      background-color: #fff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+    }
+
+    /* Pulse wave visual effect inside the priority panel */
+    .pulse-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 150px;
+      height: 150px;
+      background: radial-gradient(circle, var(--accent-red-glow) 0%, transparent 70%);
+      transform: translate(-50%, -50%) scale(0);
+      border-radius: 50%;
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.5s ease;
+    }
+
+    .priority-toggle-panel.active .pulse-glow {
+      animation: pulseGlowCircle 3s infinite ease-out;
+    }
+
+    /* Department Cards Grid */
+    .department-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+    }
+
+    .dept-card {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 1rem;
+      padding: 2rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      height: 200px;
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .dept-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--accent-teal);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+
+    .dept-card:hover {
+      background: var(--card-hover);
+      transform: translateY(-5px);
+      border-color: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 12px 40px rgba(0, 194, 168, 0.1);
+    }
+
+    .dept-card:hover::before {
+      transform: scaleX(1);
+    }
+
+    /* Emergency Hover State */
+    .priority-toggle-panel.active ~ .department-grid .dept-card:hover {
+      box-shadow: 0 12px 40px rgba(255, 71, 87, 0.15);
+      border-color: rgba(255, 71, 87, 0.25);
+    }
+    .priority-toggle-panel.active ~ .department-grid .dept-card::before {
+      background: var(--accent-red);
+    }
+
+    .dept-icon {
+      font-size: 2.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 50px;
+      border-radius: 0.75rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    .dept-card:hover .dept-icon {
+      background: rgba(0, 194, 168, 0.1);
+      border-color: var(--accent-teal);
+      transform: scale(1.1);
+    }
+
+    .priority-toggle-panel.active ~ .department-grid .dept-card:hover .dept-icon {
+      background: rgba(255, 71, 87, 0.1);
+      border-color: var(--accent-red);
+    }
+
+    .dept-info h3 {
+      font-family: "Outfit", sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .dept-info p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+      line-height: 1.4;
+    }
+
+    .card-action-hint {
+      position: absolute;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      opacity: 0.3;
+    }
+
+    .dept-card:hover .card-action-hint {
+      opacity: 1;
+      background: var(--accent-teal);
+      color: var(--bg);
+      transform: translateX(3px);
+    }
+
+    .priority-toggle-panel.active ~ .department-grid .dept-card:hover .card-action-hint {
+      background: var(--accent-red);
+      color: #fff;
+    }
+
+    /* Right Column: Feeds & Statuses */
+    .status-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Live Display Tracker Widget */
+    .live-tracker-widget {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .live-tracker-widget h2 {
+      font-family: "Outfit", sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pulse-live-dot {
+      width: 6px;
+      height: 6px;
+      background: #4cd137;
+      border-radius: 50%;
+      animation: pulseGreen 1.2s infinite;
+    }
+
+    .current-calling-card {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      padding: 1.25rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .current-calling-card.priority-calling {
+      border-color: var(--accent-red);
+      background: rgba(255, 71, 87, 0.03);
+    }
+
+    .current-calling-card .num {
+      font-family: "Outfit", sans-serif;
+      font-size: 2.25rem;
+      font-weight: 800;
+      color: var(--accent-teal);
+      letter-spacing: 0.05em;
+    }
+
+    .current-calling-card.priority-calling .num {
+      color: var(--accent-red);
+      text-shadow: 0 0 10px var(--accent-red-glow);
+    }
+
+    .current-calling-card .desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .current-calling-card .badge {
+      display: inline-block;
+      align-self: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .badge.emergency {
+      background: var(--accent-red);
+      color: #fff;
+      animation: blinkBadge 1s infinite alternate;
+    }
+
+    /* Log Panel */
+    .history-panel {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      min-height: 380px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .history-panel h2 {
+      font-family: "Outfit", sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .log-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      overflow-y: auto;
+      max-height: 300px;
+      padding-right: 0.25rem;
+    }
+
+    .log-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .log-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.02);
+      font-size: 0.9rem;
+      animation: slideIn 0.3s ease;
+      transition: all 0.3s ease;
+    }
+
+    .log-item:hover {
+      border-color: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .log-item.priority-item {
+      border-left: 3px solid var(--accent-red);
+    }
+
+    .log-item .ticket-id {
+      font-family: "Outfit", sans-serif;
+      font-weight: 700;
+      color: var(--accent-teal);
+    }
+
+    .log-item.priority-item .ticket-id {
+      color: var(--accent-red);
+    }
+
+    .log-item .timestamp {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .log-item .label-priority {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      background: rgba(255, 71, 87, 0.15);
+      border: 1px solid var(--accent-red);
+      color: var(--accent-red);
+      margin-left: 0.5rem;
+    }
+
+    /* Confirmation Dialog Overlay */
+    .confirm-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(3, 7, 15, 0.75);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .confirm-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .confirm-dialog {
+      background: #0f1e36;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 1.25rem;
+      padding: 2.25rem 2rem;
+      width: 380px;
+      max-width: 95vw;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transform: scale(0.92) translateY(10px);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .confirm-overlay.active .confirm-dialog {
+      transform: scale(1) translateY(0);
+    }
+
+    .confirm-dept-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      width: 70px;
+      height: 70px;
+      border-radius: 1rem;
+      background: rgba(0,194,168,0.07);
+      border: 1px solid rgba(0,194,168,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .confirm-dept-icon.emergency-icon {
+      background: rgba(255,71,87,0.07);
+      border-color: rgba(255,71,87,0.3);
+    }
+
+    .confirm-dialog h3 {
+      font-family: "Outfit", sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.35rem;
+    }
+
+    .confirm-dialog p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 1.75rem;
+    }
+
+    .confirm-priority-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.3rem 0.8rem;
+      border-radius: 2rem;
+      background: rgba(255,71,87,0.12);
+      border: 1px solid rgba(255,71,87,0.4);
+      color: var(--accent-red);
+      margin-bottom: 1.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      animation: blinkBadge 1s infinite alternate;
+    }
+
+    .confirm-btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      width: 100%;
+    }
+
+    .confirm-btn-back {
+      background: rgba(255,255,255,0.05);
+      color: var(--text-muted);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 0.8rem 1rem;
+      font-weight: 600;
+      border-radius: 0.6rem;
+      cursor: pointer;
+      font-family: "Inter", sans-serif;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .confirm-btn-back:hover {
+      background: rgba(255,255,255,0.1);
+      color: var(--text);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    .confirm-btn-proceed {
+      background: var(--accent-teal);
+      color: #070d19;
+      border: none;
+      padding: 0.8rem 1rem;
+      font-weight: 700;
+      border-radius: 0.6rem;
+      cursor: pointer;
+      font-family: "Inter", sans-serif;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .confirm-btn-proceed:hover {
+      background: #00d9bc;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(0,194,168,0.3);
+    }
+
+    .confirm-btn-proceed.emergency-confirm {
+      background: var(--accent-red);
+      color: #fff;
+    }
+
+    .confirm-btn-proceed.emergency-confirm:hover {
+      background: #ff616e;
+      box-shadow: 0 4px 14px rgba(255,71,87,0.35);
+    }
+
+    /* Ticket Print Simulation Dialog/Overlay */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(3, 7, 15, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ticket-modal {
+      background: #fff;
+      color: #1e272e;
+      width: 320px;
+      border-radius: 1rem;
+      padding: 2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transform: scale(0.9);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-overlay.active .ticket-modal {
+      transform: scale(1);
+    }
+
+    /* Ticket design */
+    .ticket-view {
+      border: 2px dashed #d2dae2;
+      border-radius: 0.5rem;
+      width: 100%;
+      padding: 1.5rem 1rem;
+      background: #fafafa;
+      position: relative;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.02);
+    }
+
+    .ticket-view::before, .ticket-view::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      top: 50%;
+      margin-top: -10px;
+    }
+
+    .ticket-view::before { left: -11px; border-right: 1px solid #d2dae2; }
+    .ticket-view::after { right: -11px; border-left: 1px solid #d2dae2; }
+
+    .ticket-header {
+      font-family: "Outfit", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #8c98a4;
+      text-transform: uppercase;
+    }
+
+    .ticket-num {
+      font-family: "Outfit", sans-serif;
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: #0b1f33;
+      line-height: 1.1;
+      margin: 0.75rem 0;
+      letter-spacing: 0.02em;
+    }
+
+    .ticket-view.priority-ticket .ticket-num {
+      color: var(--accent-red);
+    }
+
+    .ticket-dept {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #4b6584;
+    }
+
+    .ticket-date {
+      font-size: 0.75rem;
+      color: #a5b1c2;
+      margin-top: 1rem;
+    }
+
+    .ticket-priority-label {
+      background: #ffe5e5;
+      color: var(--accent-red);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      margin-top: 0.75rem;
+      display: inline-block;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .modal-close-btn {
+      margin-top: 1.5rem;
+      background: #0b1f33;
+      color: #fff;
+      border: none;
+      padding: 0.75rem 2rem;
+      font-weight: 600;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.2s ease;
+      font-family: "Inter", sans-serif;
+    }
+
+    .modal-close-btn:hover {
+      background: var(--accent-teal);
+      color: #070d19;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 194, 168, 0.2);
+    }
+
+    /* Keyframe Animations */
+    @keyframes pulseGlowCircle {
+      0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.8; }
+      50% { opacity: 0.3; }
+      100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+    }
+
+    @keyframes pulseRed {
+      0% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(255, 71, 87, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+    }
+
+    @keyframes pulseGreen {
+      0% { box-shadow: 0 0 0 0 rgba(76, 209, 55, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(76, 209, 55, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(76, 209, 55, 0); }
+    }
+
+    @keyframes pulseText {
+      from { text-shadow: 0 0 2px var(--accent-red-glow); }
+      to { text-shadow: 0 0 12px var(--accent-red); }
+    }
+
+    @keyframes blinkBadge {
+      from { opacity: 0.7; }
+      to { opacity: 1; transform: scale(1.03); }
+    }
+
+    @keyframes slideIn {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Toast Alert notifications */
+    .toast-container {
+      position: fixed;
+      bottom: 2rem;
+      left: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      z-index: 1000;
+    }
+
+    .toast {
+      background: #1e272e;
+      color: #fff;
+      padding: 1rem 1.5rem;
+      border-radius: 0.5rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border-left: 4px solid var(--accent-teal);
+      transform: translateX(-120%);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .toast.active {
+      transform: translateX(0);
+    }
+
+    .toast.toast-error {
+      border-left-color: var(--accent-red);
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand-section">
+        <h1>Joint Clinical Research Centre</h1>
+        <p>Receptionist Console</p>
+      </div>
+      <div class="header-info">
+        <div id="clock" class="clock">00:00:00 AM</div>
+        <div class="api-status">
+          <div id="statusDot" class="status-dot"></div>
+          <span id="statusText">Connecting...</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Action Board (Left) -->
+      <section class="action-board">
+        <!-- Priority Toggle Panel -->
+        <div id="priorityPanel" class="priority-toggle-panel">
+          <div class="priority-text">
+            <h2>Priority / Emergency Cases</h2>
+            <p>Toggle this ON to flag the next ticket as an Emergency. Emergency cases bypass the standard queue sequence and are processed first.</p>
+          </div>
+          <div class="toggle-container">
+            <label class="switch">
+              <input type="checkbox" id="emergencyToggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="pulse-glow"></div>
+        </div>
+
+        <!-- Department Choices Grid -->
+        <div class="department-grid">
+          <div class="dept-card" onclick="confirmTicket('LAB','🔬','Laboratory')" id="btnLab">
+            <div class="dept-icon">🔬</div>
+            <div class="dept-info">
+              <h3>Laboratory</h3>
+              <p>Blood tests, specimen diagnostics, and screening referrals.</p>
+            </div>
+            <div class="card-action-hint">→</div>
+          </div>
+
+          <div class="dept-card" onclick="confirmTicket('PHARM','💊','Pharmacy')" id="btnPharm">
+            <div class="dept-icon">💊</div>
+            <div class="dept-info">
+              <h3>Pharmacy</h3>
+              <p>Medication prescription dispensing and refills.</p>
+            </div>
+            <div class="card-action-hint">→</div>
+          </div>
+
+          <div class="dept-card" onclick="confirmTicket('OPD','🏥','Outpatient')" id="btnOpd">
+            <div class="dept-icon">🏥</div>
+            <div class="dept-info">
+              <h3>Outpatient</h3>
+              <p>General clinic consultation, minor procedures, and walk-ins.</p>
+            </div>
+            <div class="card-action-hint">→</div>
+          </div>
+
+          <div class="dept-card" onclick="confirmTicket('GEN','🩺','General Consultation')" id="btnGen">
+            <div class="dept-icon">🩺</div>
+            <div class="dept-info">
+              <h3>General</h3>
+              <p>Family physician checkups and general consultation bookings.</p>
+            </div>
+            <div class="card-action-hint">→</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sidebar Status & Log (Right) -->
+      <section class="status-sidebar">
+        <!-- Live Tracker Widget -->
+        <div class="live-tracker-widget">
+          <h2>
+            <span class="pulse-live-dot"></span>
+            Waiting Room Live Feed
+          </h2>
+          <div id="liveCallingCard" class="current-calling-card">
+            <div class="desc" id="liveServingLabel">Waiting room idle</div>
+            <div class="num" id="liveServingNum">— — —</div>
+            <div class="desc" id="liveServingCounter">No active counter calls</div>
+          </div>
+        </div>
+
+        <!-- History Log -->
+        <div class="history-panel">
+          <h2>Recently Issued Tickets</h2>
+          <ul id="issuedLog" class="log-list">
+            <!-- Dynamic items go here -->
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirmation Dialog -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-dialog">
+      <div class="confirm-dept-icon" id="confirmDeptIcon">🔬</div>
+      <h3 id="confirmDeptName">Laboratory</h3>
+      <p id="confirmDeptDesc">Issue a queue ticket for this department?</p>
+      <div class="confirm-priority-badge" id="confirmEmergencyBadge" style="display:none;">🚨 Emergency Case</div>
+      <div class="confirm-btn-group">
+        <button class="confirm-btn-back" onclick="cancelConfirm()" id="backBtn">
+          ← Back
+        </button>
+        <button class="confirm-btn-proceed" onclick="proceedIssue()" id="confirmProceedBtn">
+          ✓ Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticket Print Overlay -->
+  <div class="modal-overlay" id="ticketModalOverlay">
+    <div class="ticket-modal">
+      <div class="ticket-view" id="ticketViewCard">
+        <p class="ticket-header">JCRC Patient Ticket</p>
+        <h2 class="ticket-num" id="modalTicketNum">LAB-005</h2>
+        <p class="ticket-dept" id="modalTicketDept">Laboratory Services</p>
+        <div id="modalPriorityBadge" class="ticket-priority-label" style="display: none;">Emergency</div>
+        <p class="ticket-date" id="modalTicketTime">Monday, 09:15 AM</p>
+      </div>
+      <button class="modal-close-btn" onclick="closeTicketModal()">Print & Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- SignalR Library for the live waiting room updates -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const API_BASE = `${window.location.origin}`;
+      const HUB_URL = `${API_BASE}/hubs/queue`;
+
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const emergencyToggle = document.getElementById("emergencyToggle");
+      const priorityPanel = document.getElementById("priorityPanel");
+      const issuedLog = document.getElementById("issuedLog");
+      const clockElement = document.getElementById("clock");
+
+      // Modal elements
+      const ticketModalOverlay = document.getElementById("ticketModalOverlay");
+      const modalTicketNum = document.getElementById("modalTicketNum");
+      const modalTicketDept = document.getElementById("modalTicketDept");
+      const modalPriorityBadge = document.getElementById("modalPriorityBadge");
+      const modalTicketTime = document.getElementById("modalTicketTime");
+      const ticketViewCard = document.getElementById("ticketViewCard");
+
+      // Live serving elements
+      const liveCallingCard = document.getElementById("liveCallingCard");
+      const liveServingLabel = document.getElementById("liveServingLabel");
+      const liveServingNum = document.getElementById("liveServingNum");
+      const liveServingCounter = document.getElementById("liveServingCounter");
+
+      // Sounds
+      let audioCtx = null;
+
+      function playNotificationSound() {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.12);
+
+          gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.35);
+        } catch (e) {
+          console.warn("Audio unavailable:", e);
+        }
+      }
+
+      // Update Digital Clock
+      function updateClock() {
+        const now = new Date();
+        clockElement.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      // Toggle emergency theme
+      emergencyToggle.addEventListener("change", function () {
+        if (this.checked) {
+          priorityPanel.classList.add("active");
+        } else {
+          priorityPanel.classList.remove("active");
+        }
+      });
+
+      // Show Toast Notification
+      function showToast(message, isError = false) {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        toast.className = `toast ${isError ? 'toast-error' : ''}`;
+        toast.innerHTML = `<span>${isError ? '⚠️' : '✅'}</span> <span>${message}</span>`;
+        
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.add("active"), 10);
+
+        setTimeout(() => {
+          toast.classList.remove("active");
+          setTimeout(() => toast.remove(), 400);
+        }, 3500);
+      }
+
+      // Confirmation step — show confirm dialog before any API call
+      let pendingDeptCode = null;
+
+      const confirmOverlay = document.getElementById("confirmOverlay");
+      const confirmDeptIcon = document.getElementById("confirmDeptIcon");
+      const confirmDeptName = document.getElementById("confirmDeptName");
+      const confirmDeptDesc = document.getElementById("confirmDeptDesc");
+      const confirmEmergencyBadge = document.getElementById("confirmEmergencyBadge");
+      const confirmProceedBtn = document.getElementById("confirmProceedBtn");
+
+      window.confirmTicket = function (deptCode, icon, label) {
+        pendingDeptCode = deptCode;
+        const isPriority = emergencyToggle.checked;
+
+        confirmDeptIcon.textContent = icon;
+        confirmDeptIcon.className = "confirm-dept-icon" + (isPriority ? " emergency-icon" : "");
+        confirmDeptName.textContent = label;
+        confirmDeptDesc.textContent = isPriority
+          ? "You are about to issue an EMERGENCY ticket for this department. Emergency tickets bypass the standard queue."
+          : "Issue a standard queue ticket for this department?";
+
+        if (isPriority) {
+          confirmEmergencyBadge.style.display = "inline-flex";
+          confirmProceedBtn.className = "confirm-btn-proceed emergency-confirm";
+          confirmProceedBtn.textContent = "⚡ Issue Emergency";
+        } else {
+          confirmEmergencyBadge.style.display = "none";
+          confirmProceedBtn.className = "confirm-btn-proceed";
+          confirmProceedBtn.textContent = "✓ Confirm";
+        }
+
+        confirmOverlay.classList.add("active");
+      };
+
+      window.cancelConfirm = function () {
+        confirmOverlay.classList.remove("active");
+        pendingDeptCode = null;
+      };
+
+      // Issue Ticket API Call — triggered only after confirmation
+      window.proceedIssue = async function () {
+        if (!pendingDeptCode) return;
+        const deptCode = pendingDeptCode;
+        pendingDeptCode = null;
+        confirmOverlay.classList.remove("active");
+
+        const isPriority = emergencyToggle.checked;
+        
+        try {
+          const response = await fetch(`${API_BASE}/api/queue/issue`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              departmentCode: deptCode,
+              isPriority: isPriority
+            })
+          });
+
+          if (!response.ok) {
+            throw new Error(`Server returned code ${response.status}`);
+          }
+
+          const ticket = await response.json();
+          displayTicketModal(ticket);
+          addTicketToLog(ticket);
+          playNotificationSound();
+          showToast(`Ticket ${ticket.queueNumber} issued successfully!`);
+          
+          // Auto-reset emergency toggle after issuance
+          if (isPriority) {
+            emergencyToggle.checked = false;
+            priorityPanel.classList.remove("active");
+          }
+        } catch (err) {
+          console.error("Issuance failed:", err);
+          showToast("Failed to issue queue ticket. Please check backend connection.", true);
+        }
+      };
+
+      function formatDeptName(code) {
+        const names = {
+          LAB: "Laboratory Services",
+          PHARM: "Pharmacy Dispensing",
+          OPD: "Outpatient Department",
+          GEN: "General Consultation"
+        };
+        return names[code] || code;
+      }
+
+      // Display Printed Ticket modal
+      function displayTicketModal(ticket) {
+        modalTicketNum.textContent = ticket.queueNumber;
+        modalTicketDept.textContent = formatDeptName(ticket.departmentCode);
+        
+        if (ticket.isPriority) {
+          modalPriorityBadge.style.display = "inline-block";
+          ticketViewCard.classList.add("priority-ticket");
+        } else {
+          modalPriorityBadge.style.display = "none";
+          ticketViewCard.classList.remove("priority-ticket");
+        }
+
+        const date = new Date(ticket.arrivalTimestamp);
+        modalTicketTime.textContent = date.toLocaleDateString([], { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+        
+        ticketModalOverlay.classList.add("active");
+      }
+
+      window.closeTicketModal = function () {
+        ticketModalOverlay.classList.remove("active");
+      };
+
+      // Add to Log list
+      function addTicketToLog(ticket) {
+        const li = document.createElement("li");
+        li.className = `log-item ${ticket.isPriority ? 'priority-item' : ''}`;
+        
+        const timestamp = new Date(ticket.arrivalTimestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        
+        li.innerHTML = `
+          <div>
+            <span class="ticket-id">${ticket.queueNumber}</span>
+            <span class="timestamp">(${formatDeptName(ticket.departmentCode)})</span>
+            ${ticket.isPriority ? '<span class="label-priority">Emergency</span>' : ''}
+          </div>
+          <span class="timestamp">${timestamp}</span>
+        `;
+        
+        issuedLog.insertBefore(li, issuedLog.firstChild);
+        if (issuedLog.children.length > 15) {
+          issuedLog.removeChild(issuedLog.lastChild);
+        }
+      }
+
+      // SignalR connection to show "Currently Serving" feedback
+      const connection = new signalR.HubConnectionBuilder()
+        .withUrl(HUB_URL)
+        .withAutomaticReconnect()
+        .build();
+
+      connection.on("PatientCalled", function (event) {
+        if (!event) return;
+        
+        liveServingNum.textContent = event.queueNumber;
+        liveServingLabel.textContent = `NOW CALLING - ${formatDeptName(event.departmentCode).toUpperCase()}`;
+        liveServingCounter.textContent = `Proceed to Counter ${event.counterNumber}`;
+        
+        if (event.isPriority) {
+          liveCallingCard.className = "current-calling-card priority-calling";
+          liveServingNum.innerHTML = `${event.queueNumber} <span class="badge emergency">Emergency</span>`;
+        } else {
+          liveCallingCard.className = "current-calling-card";
+        }
+      });
+
+      function setStatus(online) {
+        if (online) {
+          statusDot.className = "status-dot online";
+          statusText.textContent = "Console Online";
+        } else {
+          statusDot.className = "status-dot offline";
+          statusText.textContent = "Console Offline";
+        }
+      }
+
+      connection.start()
+        .then(() => {
+          setStatus(true);
+        })
+        .catch(err => {
+          console.error("SignalR failed to start:", err);
+          setStatus(false);
+        });
+
+      connection.onreconnecting(() => setStatus(false));
+      connection.onreconnected(() => setStatus(true));
+      connection.onclose(() => setStatus(false));
+
+    })();
+  </script>
+</body>
+</html>

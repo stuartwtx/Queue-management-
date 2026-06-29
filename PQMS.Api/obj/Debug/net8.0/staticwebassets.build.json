@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Hash": "uTR75PJ05DXHW/VlhARe9kFYKNFKifrkxcDqKLjp+C8=",
+  "Hash": "WpQDxn7xj9PVthYR1Z0Nx9GGhFv2FdeESJn5NW+jQqo=",
   "Source": "PQMS.Api",
   "BasePath": "_content/PQMS.Api",
   "Mode": "Default",
@@ -10,17 +10,36 @@
     {
       "Name": "PQMS.Api\\wwwroot",
       "Source": "PQMS.Api",
-      "ContentRoot": "C:\\Users\\dell\\Downloads\\Queue management\\PQMS.Api\\wwwroot\\",
+      "ContentRoot": "C:\\Users\\dell\\Downloads\\QUEUE MGT\\Queue management\\PQMS.Api\\wwwroot\\",
       "BasePath": "_content/PQMS.Api",
       "Pattern": "**"
     }
   ],
   "Assets": [
     {
-      "Identity": "C:\\Users\\dell\\Downloads\\Queue management\\PQMS.Api\\wwwroot\\tv-display.html",
+      "Identity": "C:\\Users\\dell\\Downloads\\QUEUE MGT\\Queue management\\PQMS.Api\\wwwroot\\receptionist.html",
       "SourceId": "PQMS.Api",
       "SourceType": "Discovered",
-      "ContentRoot": "C:\\Users\\dell\\Downloads\\Queue management\\PQMS.Api\\wwwroot\\",
+      "ContentRoot": "C:\\Users\\dell\\Downloads\\QUEUE MGT\\Queue management\\PQMS.Api\\wwwroot\\",
+      "BasePath": "_content/PQMS.Api",
+      "RelativePath": "receptionist.html",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\receptionist.html"
+    },
+    {
+      "Identity": "C:\\Users\\dell\\Downloads\\QUEUE MGT\\Queue management\\PQMS.Api\\wwwroot\\tv-display.html",
+      "SourceId": "PQMS.Api",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Users\\dell\\Downloads\\QUEUE MGT\\Queue management\\PQMS.Api\\wwwroot\\",
       "BasePath": "_content/PQMS.Api",
       "RelativePath": "tv-display.html",
       "AssetKind": "All",

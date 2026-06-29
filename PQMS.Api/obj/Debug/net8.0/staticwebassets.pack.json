@@ -1,7 +1,11 @@
 {
   "Files": [
     {
-      "Id": "C:\\Users\\dell\\Downloads\\Queue management\\PQMS.Api\\wwwroot\\tv-display.html",
+      "Id": "C:\\Users\\dell\\Downloads\\QUEUE MGT\\Queue management\\PQMS.Api\\wwwroot\\receptionist.html",
+      "PackagePath": "staticwebassets\\receptionist.html"
+    },
+    {
+      "Id": "C:\\Users\\dell\\Downloads\\QUEUE MGT\\Queue management\\PQMS.Api\\wwwroot\\tv-display.html",
       "PackagePath": "staticwebassets\\tv-display.html"
     },
     {

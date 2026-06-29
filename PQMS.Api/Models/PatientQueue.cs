@@ -22,6 +22,8 @@ public class PatientQueue
 
     public QueueStatus CurrentStatus { get; set; } = QueueStatus.Waiting;
 
+    public bool IsPriority { get; set; } = false;
+
     public DateTime ArrivalTimestamp { get; set; } = DateTime.UtcNow;
 
     public DateTime? CallTimestamp { get; set; }

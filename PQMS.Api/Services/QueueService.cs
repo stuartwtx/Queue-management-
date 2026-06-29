@@ -28,13 +28,14 @@ public sealed class QueueService : IQueueService
         CancellationToken cancellationToken)
     {
         var departmentCode = NormalizeDepartmentCode(request.DepartmentCode);
-        var queueNumber = await GenerateQueueNumberAsync(departmentCode, cancellationToken);
+        var queueNumber = await GenerateQueueNumberAsync(departmentCode, request.IsPriority, cancellationToken);
 
         var ticket = new PatientQueue
         {
             QueueNumber = queueNumber,
             DepartmentCode = departmentCode,
             CurrentStatus = QueueStatus.Waiting,
+            IsPriority = request.IsPriority,
             ArrivalTimestamp = DateTime.UtcNow
         };
 
@@ -42,8 +43,9 @@ public sealed class QueueService : IQueueService
         await _db.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation(
-            "Issued ticket {QueueNumber} for department {DepartmentCode}",
+            "Issued ticket {QueueNumber} (Priority={IsPriority}) for department {DepartmentCode}",
             ticket.QueueNumber,
+            ticket.IsPriority,
             ticket.DepartmentCode);
 
         return QueueTicketResponse.FromEntity(ticket);
@@ -59,7 +61,8 @@ public sealed class QueueService : IQueueService
 
         var nextTicket = await _db.PatientQueues
             .Where(q => q.DepartmentCode == departmentCode && q.CurrentStatus == QueueStatus.Waiting)
-            .OrderBy(q => q.ArrivalTimestamp)
+            .OrderByDescending(q => q.IsPriority)
+            .ThenBy(q => q.ArrivalTimestamp)
             .ThenBy(q => q.QueueId)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -83,6 +86,7 @@ public sealed class QueueService : IQueueService
             QueueNumber = nextTicket.QueueNumber,
             DepartmentCode = nextTicket.DepartmentCode,
             CounterNumber = request.CounterNumber,
+            IsPriority = nextTicket.IsPriority,
             CalledAtUtc = now
         };
 
@@ -92,8 +96,9 @@ public sealed class QueueService : IQueueService
             cancellationToken);
 
         _logger.LogInformation(
-            "Called {QueueNumber} to counter {CounterNumber} in {DepartmentCode}",
+            "Called {QueueNumber} (Priority={IsPriority}) to counter {CounterNumber} in {DepartmentCode}",
             nextTicket.QueueNumber,
+            nextTicket.IsPriority,
             request.CounterNumber,
             departmentCode);
 
@@ -102,6 +107,7 @@ public sealed class QueueService : IQueueService
 
     private async Task<string> GenerateQueueNumberAsync(
         string departmentCode,
+        bool isPriority,
         CancellationToken cancellationToken)
     {
         var todayStart = DateTime.UtcNow.Date;
@@ -110,7 +116,8 @@ public sealed class QueueService : IQueueService
             .Where(q => q.DepartmentCode == departmentCode && q.ArrivalTimestamp >= todayStart)
             .CountAsync(cancellationToken);
 
-        return $"{departmentCode}-{countToday + 1:D3}";
+        var suffix = isPriority ? "-E" : "";
+        return $"{departmentCode}-{countToday + 1:D3}{suffix}";
     }
 
     private static string NormalizeDepartmentCode(string departmentCode) =>
